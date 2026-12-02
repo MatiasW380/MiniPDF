@@ -1,5 +1,8 @@
 {
-  "framework": null,
-  "buildCommand": "echo 'no build needed'",
-  "outputDirectory": "."
+  "rewrites": [
+    {
+      "source": "/ads.txt",
+      "destination": "/ads.txt"
+    }
+  ]
 }
