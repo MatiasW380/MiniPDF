@@ -321,7 +321,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   function openEditor(i){
     var s = pages[i].canvas, c = document.createElement('canvas');
     c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s,0,0);
-    ed = { i: i, src: c, mode: 'rect', shadow: false, baseSrc: c };
+    ed = { i: i, src: c, mode: 'rect', shadow: false, baseSrc: c, filteredSrc: null };
     $('#editor').hidden = false;
     $('#eModeRect').classList.add('active');
     $('#eModeQuad').classList.remove('active');
@@ -336,7 +336,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     cv.style.width = ed.dw + 'px'; cv.style.height = ed.dh + 'px';
     cv.width = Math.round(ed.dw*ed.dpr); cv.height = Math.round(ed.dh*ed.dpr);
     
-    // Iniciar esquinas si no existen
     if (!ed.pts) {
       var m = Math.min(ed.dw, ed.dh) * 0.05;
       ed.pts = [
@@ -345,70 +344,59 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     }
     draw();
   }
-  
-  function applyShadowFilter(canvas) {
-    var ctx = canvas.getContext('2d');
-    var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+  // NUEVO FILTRO: Normalización de contraste (Súper rápido y mantiene colores)
+  function applyShadowFilter(srcCanvas) {
+    var w = srcCanvas.width, h = srcCanvas.height;
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var ctx = c.getContext('2d');
+    ctx.drawImage(srcCanvas, 0, 0);
+    
+    var imgData = ctx.getImageData(0, 0, w, h);
     var data = imgData.data;
     
-    // 1. Encontrar el nivel de brillo del papel (el fondo)
-    // Tomamos una muestra de los bordes para saber cuán oscuro es el papel
-    var sumBrightness = 0, count = 0;
-    var step = Math.max(1, Math.floor(data.length / 4 / 1000)); // Muestreo rápido
-    for (var i = 0; i < data.length; i += 4 * step) {
-      var r = data[i], g = data[i+1], b = data[i+2];
-      // Solo medimos la luminosidad de píxeles que no parezcan colores muy vivos
-      var max = Math.max(r, g, b), min = Math.min(r, g, b);
-      if (max - min < 40) {
-        sumBrightness += (r * 0.3 + g * 0.59 + b * 0.11);
-        count++;
-      }
-    }
-    var paperBrightness = count > 0 ? (sumBrightness / count) : 200;
-    // Ajustamos el umbral: si el papel es oscuro, el umbral baja. Si es muy claro, el umbral sube.
-    var threshold = paperBrightness * 0.65; 
-
-    // 2. Procesar píxeles
     for (var i = 0; i < data.length; i += 4) {
       var r = data[i], g = data[i+1], b = data[i+2];
       
+      // Calcular la saturación del píxel
       var max = Math.max(r, g, b);
       var min = Math.min(r, g, b);
-      var saturation = max - min;
+      var sat = max - min;
       
-      // Si es un color vivo (ej. tinta azul), lo dejamos intacto pero resaltamos
-      if (saturation > 25) {
-        data[i] = Math.min(255, r * 1.1); 
-        data[i+1] = Math.min(255, g * 1.1); 
-        data[i+2] = Math.min(255, b * 1.1); 
+      if (sat > 25) {
+        // ES UN COLOR (Ej: firma azul). Lo dejamos igual pero le subimos el brillo un toque
+        data[i] = Math.min(255, r * 1.1);
+        data[i+1] = Math.min(255, g * 1.1);
+        data[i+2] = Math.min(255, b * 1.1);
       } else {
-        // Es fondo o texto negro
+        // ES GRIS / SOMBRA / TEXTO
+        // Normalizamos: elevamos al cuadrado para oscurecer los grises
+        // Si el píxel es claro (papel), se vuelve blanco puro (255).
         var gray = (r * 0.3 + g * 0.59 + b * 0.11);
+        var norm = (gray / 255);
         
-        if (gray > threshold) {
-          // Fondo / Sombra -> Blanco puro
-          data[i] = data[i+1] = data[i+2] = 255;
-        } else {
-          // Texto -> Negro puro
-          data[i] = data[i+1] = data[i+2] = 0;
-        }
+        // Curva de contraste (elevar al cubo)
+        var finalVal = Math.pow(norm, 2.5) * 255;
+        
+        // Forzar extremos para que quede limpio
+        if (finalVal > 180) finalVal = 255;
+        if (finalVal < 60) finalVal = 0;
+        
+        data[i] = data[i+1] = data[i+2] = finalVal;
       }
     }
     ctx.putImageData(imgData, 0, 0);
+    return c;
   }
 
   function draw(){
     var cv = $('#edCanvas'), g = cv.getContext('2d'), pts = ed.pts;
     g.setTransform(ed.dpr,0,0,ed.dpr,0,0); g.clearRect(0,0,ed.dw,ed.dh);
     
-    // Si el filtro de sombras está activo, lo aplicamos a una copia para dibujarla en el canvas
     if (ed.shadow) {
       if (!ed.filteredSrc) {
-        ed.filteredSrc = document.createElement('canvas');
-        ed.filteredSrc.width = ed.baseSrc.width;
-        ed.filteredSrc.height = ed.baseSrc.height;
-        ed.filteredSrc.getContext('2d').drawImage(ed.baseSrc, 0, 0);
-        applyShadowFilter(ed.filteredSrc);
+        ed.filteredSrc = applyShadowFilter(ed.baseSrc);
       }
       g.drawImage(ed.filteredSrc, 0, 0, ed.dw, ed.dh);
     } else {
@@ -468,9 +456,9 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   };
   $('#eShadowFilter').onclick = function(){
     ed.shadow = !ed.shadow;
-    if (!ed.shadow) ed.filteredSrc = null; // Limpiar caché al desactivar
+    if (!ed.shadow) ed.filteredSrc = null; // Destruir caché al apagar
     $('#eShadowFilter').classList.toggle('active', ed.shadow);
-    draw(); // Redibujar el canvas con o sin filtro
+    draw(); // Redibujar para mostrar el efecto
   };
 
   function rotate(dir){
@@ -495,7 +483,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     var out = document.createElement('canvas'); out.width = w; out.height = h;
     var g = out.getContext('2d');
 
-    // Usamos la fuente filtrada si el filtro estaba activo
     var sourceToDraw = (ed.shadow && ed.filteredSrc) ? ed.filteredSrc : ed.baseSrc;
 
     g.drawImage(sourceToDraw, minX, minY, w, h, 0, 0, w, h);
