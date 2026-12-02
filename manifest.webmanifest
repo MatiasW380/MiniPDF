@@ -1,6 +1,6 @@
 {
-  "name": "SnapPDF",
-  "short_name": "SnapPDF",
+  "name": "MiniPDF",
+  "short_name": "MiniPDF",
   "description": "Escaneá documentos y creá PDFs sin publicidad ni cuentas.",
   "start_url": "./index.html",
   "scope": "./",
