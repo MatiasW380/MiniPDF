@@ -1,0 +1,15 @@
+{
+  "name": "SnapPDF",
+  "short_name": "SnapPDF",
+  "description": "Escaneá documentos y creá PDFs sin publicidad ni cuentas.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef1f6",
+  "theme_color": "#2f4bd8",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
