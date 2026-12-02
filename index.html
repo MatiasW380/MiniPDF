@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SnapPDF">
+<meta name="apple-mobile-web-app-title" content="MiniPDF">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#2f4bd8">
 <meta name="description" content="Escaneá documentos y creá PDFs desde el navegador. Sin publicidad, sin cuentas, sin subir tus archivos a ningún servidor.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" id="icon" href="">
-<title>SnapPDF</title>
+<link rel="apple-touch-icon" id="icon" href="icon-192.png">
+<title>MiniPDF</title>
 <style>
 :root{
   --bg:#eef1f6; --card:#ffffff; --text:#151a2b; --muted:#667089; --line:#dde2ec;
@@ -77,13 +77,13 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
 </style>
 </head>
 <body>
-<header><h1>SnapPDF</h1><span id="count"></span></header>
+<header><h1>MiniPDF</h1><span id="count"></span></header>
 <main id="list"></main>
 
 <nav class="bar">
   <div class="opts">
     <label>Nombre del archivo
-      <input id="fname" type="text" inputmode="text" autocomplete="off" placeholder="SnapPDF">
+      <input id="fname" type="text" inputmode="text" autocomplete="off" placeholder="MiniPDF">
     </label>
     <label>Tamaño de página
       <select id="psize">
@@ -133,16 +133,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   var nextId = 1;
   var $ = function(s){ return document.querySelector(s); };
 
-  /* ---------- ícono ---------- */
-  (function(){
-    var c = document.createElement('canvas'); c.width = c.height = 180;
-    var g = c.getContext('2d');
-    g.fillStyle = '#2f4bd8'; g.fillRect(0,0,180,180);
-    g.fillStyle = '#fff'; g.fillRect(50,32,80,116);
-    g.fillStyle = '#2f4bd8'; g.fillRect(62,56,56,8); g.fillRect(62,76,56,8); g.fillRect(62,96,36,8);
-    $('#icon').href = c.toDataURL('image/png');
-  })();
-
   /* ---------- utilidades ---------- */
   function toast(msg, ms){
     var t = $('#toast'); t.textContent = msg; t.hidden = false;
@@ -186,7 +176,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   }
 
   /* ---------- persistencia (IndexedDB) ---------- */
-  var DB_NAME = 'snappdf', DB_STORE = 'pages';
+  var DB_NAME = 'minipdf', DB_STORE = 'pages';
   function idb(){
     return new Promise(function(res, rej){
       var r = indexedDB.open(DB_NAME, 1);
@@ -425,7 +415,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
       String(now.getHours()).padStart(2,'0') +
       String(now.getMinutes()).padStart(2,'0') +
       String(now.getSeconds()).padStart(2,'0');
-    obj(infoId, '<< /Producer (SnapPDF) /Creator (SnapPDF) /CreationDate (' + pdfDate + ') >>');
+    obj(infoId, '<< /Producer (MiniPDF) /Creator (MiniPDF) /CreationDate (' + pdfDate + ') >>');
 
     for (var j = 0; j < n; j++){
       var it = items[j];
@@ -470,7 +460,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
            p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
   }
   function safeFileName(){
-    var raw = ($('#fname').value || '').trim() || 'SnapPDF';
+    var raw = ($('#fname').value || '').trim() || 'MiniPDF';
     return raw.replace(/[\\/:*?"<>|]+/g,'_').slice(0, 60) + '_' + stamp() + '.pdf';
   }
 
