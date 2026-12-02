@@ -98,6 +98,83 @@ main{flex:1;overflow-y:auto;padding:8px 16px 340px;-webkit-overflow-scrolling:to
 .eopts .btn.active{background:#7f95ff;border-color:#7f95ff;color:#0b1030;}
 .slider-wrap{display:flex;align-items:center;gap:10px;width:100%;padding:0 20px;}
 .slider-wrap input[type=range]{flex:1;accent-color:#7f95ff;}
+
+/* ===== MEJORAS VISUALES (solo estética, no afectan la lógica) ===== */
+:root{
+  --soft:#f3f5fb;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 6px 16px rgba(16,24,40,.06);
+  --ic-cam:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E");
+  --ic-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='8.5' cy='8.5' r='1.5'/%3E%3Cpolyline points='21 15 16 10 5 21'/%3E%3C/svg%3E");
+  --ic-pdf:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='16' y1='13' x2='8' y2='13'/%3E%3Cline x1='16' y1='17' x2='8' y2='17'/%3E%3C/svg%3E");
+  --ic-share:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8'/%3E%3Cpolyline points='16 6 12 2 8 6'/%3E%3Cline x1='12' y1='2' x2='12' y2='15'/%3E%3C/svg%3E");
+  --ic-eye:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --ic-edit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z'/%3E%3C/svg%3E");
+  --ic-trash:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3 6 5 6 21 6'/%3E%3Cpath d='M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'/%3E%3Cpath d='M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'/%3E%3C/svg%3E");
+  --ic-ccw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='1 4 1 10 7 10'/%3E%3Cpath d='M3.51 15a9 9 0 1 0 2.13-9.36L1 10'/%3E%3C/svg%3E");
+  --ic-cw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='23 4 23 10 17 10'/%3E%3Cpath d='M20.49 15a9 9 0 1 1-2.12-9.36L23 10'/%3E%3C/svg%3E");
+  --ic-grip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='9' cy='6' r='1.6'/%3E%3Ccircle cx='15' cy='6' r='1.6'/%3E%3Ccircle cx='9' cy='12' r='1.6'/%3E%3Ccircle cx='15' cy='12' r='1.6'/%3E%3Ccircle cx='9' cy='18' r='1.6'/%3E%3Ccircle cx='15' cy='18' r='1.6'/%3E%3C/svg%3E");
+  --ic-plus:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='12' y1='18' x2='12' y2='12'/%3E%3Cline x1='9' y1='15' x2='15' y2='15'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme:dark){
+  :root{--soft:#20284a;--shadow:0 1px 2px rgba(0,0,0,.4),0 6px 16px rgba(0,0,0,.25)}
+}
+
+/* Íconos (se dibujan con CSS para que sigan apareciendo aunque el JS cambie el texto del botón) */
+#bCam::before,#bGal::before,#bPdf::before,#bShare::before,#bPreview::before,#bAgain::before,
+#rotL::before,#rotR::before,.ic::before,.item .handle::before,.empty::before{
+  content:"";display:block;flex:none;width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;
+}
+#bCam{--i:var(--ic-cam)} #bGal{--i:var(--ic-img)} #bPdf{--i:var(--ic-pdf)}
+#bShare{--i:var(--ic-share)} #bPreview{--i:var(--ic-eye)} #bAgain{--i:var(--ic-edit)}
+#rotL{--i:var(--ic-ccw)} #rotR{--i:var(--ic-cw)}
+.ic[data-a="edit"]{--i:var(--ic-edit)} .ic[data-a="del"]{--i:var(--ic-trash)}
+.item .handle{--i:var(--ic-grip)}
+.empty{--i:var(--ic-plus)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+
+/* Encabezado */
+header{padding:22px 20px 10px}
+h1{font-size:28px}
+#count{background:var(--soft);padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600}
+#count:empty{display:none}
+
+/* Pantalla vacía */
+.empty{margin-top:16vh}
+.empty::before{width:72px;height:72px;margin:0 auto 18px;background:var(--accent);opacity:.85}
+.empty strong{font-size:20px}
+
+/* Tarjetas de página */
+.item{border-radius:16px;padding:10px 12px;gap:12px;box-shadow:var(--shadow)}
+.item img{border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.item .t b{font-size:15px}
+.item .handle{display:grid;place-items:center;font-size:0;padding:0 2px;color:var(--muted)}
+.item .handle::before{width:18px;height:18px}
+.ic{background:var(--soft);border-color:transparent;border-radius:12px;font-size:0;color:var(--muted);transition:transform .1s}
+.ic::before{width:18px;height:18px}
+.ic.del{color:var(--danger)}
+.ic:active{transform:scale(.94)}
+
+/* Barra inferior más compacta */
+.bar{border-top:0;border-radius:22px 22px 0 0;box-shadow:0 -10px 30px rgba(16,24,40,.10);gap:8px;padding-top:14px}
+.opts{gap:10px}
+.opts label{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;gap:4px}
+.opts select,.opts input{height:38px;border-radius:12px;background:var(--soft);border-color:transparent;font-size:15px}
+.bar .btn{height:46px;border-radius:14px;background:var(--soft);border-color:transparent;transition:transform .1s,opacity .15s}
+.bar .btn.main{height:50px;background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 14px rgba(47,75,216,.3)}
+.bar .btn.main:disabled{box-shadow:none}
+.bar .btn:active{transform:scale(.98)}
+.bar{grid-template-columns:minmax(0,1fr)}
+.opts,.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.opts>*,.row>*{min-width:0}
+.opts label{min-width:0}
+.bar .btn{white-space:nowrap}
+#bShare{font-size:15px;gap:6px;padding:0 8px}
+#bShare::before{width:18px;height:18px}
+
+/* Editor: botones de modo con mejor espaciado */
+.eopts .btn{height:auto;min-height:38px;padding:6px 12px;line-height:1.2}
 </style>
 </head>
 <body>
