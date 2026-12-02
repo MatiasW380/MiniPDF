@@ -72,10 +72,11 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
 .etop .btn,.ebot .btn{height:44px;padding:0 18px;color:#fff;border-color:#3a4260}
 .etop .btn.main{background:#7f95ff;border-color:#7f95ff;color:#0b1030}
 #edWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden}
-#edCanvas{touch-action:none;display:block}
-.eopts{display:flex;justify-content:center;gap:10px;padding:0 16px 10px}
+#edCanvas{touch-action:none;display:block;transition:filter .2s}
+.eopts{display:flex;justify-content:center;gap:10px;padding:0 16px 10px;align-items:center;flex-wrap:wrap}
 .eopts .btn{height:36px;padding:0 12px;font-size:14px;color:#fff;border-color:#3a4260}
 .eopts .btn.active{background:#7f95ff;border-color:#7f95ff;color:#0b1030}
+.eopts input[type=range]{width:100px;accent-color:#7f95ff}
 </style>
 </head>
 <body>
@@ -122,6 +123,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     <button class="btn active" id="eModeRect">Recorte Recto</button>
     <button class="btn" id="eModeQuad">Corregir Perspectiva</button>
     <button class="btn" id="eShadowFilter">Limpiar Sombras</button>
+    <input type="range" id="eContrast" min="100" max="300" value="180" hidden>
   </div>
   <div class="ebot">
     <button class="btn" id="rotL">Girar izquierda</button>
@@ -321,11 +323,12 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   function openEditor(i){
     var s = pages[i].canvas, c = document.createElement('canvas');
     c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s,0,0);
-    ed = { i: i, src: c, mode: 'rect', shadow: false, baseSrc: c, filteredSrc: null };
+    ed = { i: i, src: c, mode: 'rect', shadow: false, baseSrc: c };
     $('#editor').hidden = false;
     $('#eModeRect').classList.add('active');
     $('#eModeQuad').classList.remove('active');
     $('#eShadowFilter').classList.remove('active');
+    $('#eContrast').hidden = true;
     layout();
   }
   function layout(){
@@ -345,64 +348,22 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     draw();
   }
 
-  // NUEVO FILTRO: Normalización de contraste (Súper rápido y mantiene colores)
-  function applyShadowFilter(srcCanvas) {
-    var w = srcCanvas.width, h = srcCanvas.height;
-    var c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    var ctx = c.getContext('2d');
-    ctx.drawImage(srcCanvas, 0, 0);
-    
-    var imgData = ctx.getImageData(0, 0, w, h);
-    var data = imgData.data;
-    
-    for (var i = 0; i < data.length; i += 4) {
-      var r = data[i], g = data[i+1], b = data[i+2];
-      
-      // Calcular la saturación del píxel
-      var max = Math.max(r, g, b);
-      var min = Math.min(r, g, b);
-      var sat = max - min;
-      
-      if (sat > 25) {
-        // ES UN COLOR (Ej: firma azul). Lo dejamos igual pero le subimos el brillo un toque
-        data[i] = Math.min(255, r * 1.1);
-        data[i+1] = Math.min(255, g * 1.1);
-        data[i+2] = Math.min(255, b * 1.1);
-      } else {
-        // ES GRIS / SOMBRA / TEXTO
-        // Normalizamos: elevamos al cuadrado para oscurecer los grises
-        // Si el píxel es claro (papel), se vuelve blanco puro (255).
-        var gray = (r * 0.3 + g * 0.59 + b * 0.11);
-        var norm = (gray / 255);
-        
-        // Curva de contraste (elevar al cubo)
-        var finalVal = Math.pow(norm, 2.5) * 255;
-        
-        // Forzar extremos para que quede limpio
-        if (finalVal > 180) finalVal = 255;
-        if (finalVal < 60) finalVal = 0;
-        
-        data[i] = data[i+1] = data[i+2] = finalVal;
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
-    return c;
-  }
-
   function draw(){
     var cv = $('#edCanvas'), g = cv.getContext('2d'), pts = ed.pts;
     g.setTransform(ed.dpr,0,0,ed.dpr,0,0); g.clearRect(0,0,ed.dw,ed.dh);
     
+    // Dibujamos la foto original (el filtro CSS se encarga del resto)
+    g.drawImage(ed.baseSrc, 0, 0, ed.dw, ed.dh);
+    
+    // Aplicamos el filtro CSS al canvas
     if (ed.shadow) {
-      if (!ed.filteredSrc) {
-        ed.filteredSrc = applyShadowFilter(ed.baseSrc);
-      }
-      g.drawImage(ed.filteredSrc, 0, 0, ed.dw, ed.dh);
+      var contrastVal = $('#eContrast').value;
+      cv.style.filter = 'contrast(' + contrastVal + '%) grayscale(10%)';
     } else {
-      g.drawImage(ed.baseSrc, 0, 0, ed.dw, ed.dh);
+      cv.style.filter = 'none';
     }
     
+    // Dibujamos las líneas de recorte
     g.fillStyle = 'rgba(8,10,20,.6)';
     g.beginPath();
     g.rect(0,0,ed.dw,ed.dh);
@@ -454,17 +415,22 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     $('#eModeQuad').classList.add('active');
     $('#eModeRect').classList.remove('active');
   };
+  
   $('#eShadowFilter').onclick = function(){
     ed.shadow = !ed.shadow;
-    if (!ed.shadow) ed.filteredSrc = null; // Destruir caché al apagar
     $('#eShadowFilter').classList.toggle('active', ed.shadow);
-    draw(); // Redibujar para mostrar el efecto
+    $('#eContrast').hidden = !ed.shadow;
+    draw(); // Redibuja con el filtro CSS
+  };
+  
+  $('#eContrast').oninput = function() {
+    if (ed && ed.shadow) draw();
   };
 
   function rotate(dir){
     var s = ed.baseSrc, c = document.createElement('canvas'); c.width = s.height; c.height = s.width;
     var g = c.getContext('2d'); g.translate(c.width/2, c.height/2); g.rotate(dir*Math.PI/2);
-    g.drawImage(s, -s.width/2, -s.height/2); ed.baseSrc = c; ed.filteredSrc = null; ed.pts = null; layout();
+    g.drawImage(s, -s.width/2, -s.height/2); ed.baseSrc = c; ed.pts = null; layout();
   }
   $('#rotL').onclick = function(){ rotate(-1); };
   $('#rotR').onclick = function(){ rotate(1); };
@@ -483,9 +449,16 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     var out = document.createElement('canvas'); out.width = w; out.height = h;
     var g = out.getContext('2d');
 
-    var sourceToDraw = (ed.shadow && ed.filteredSrc) ? ed.filteredSrc : ed.baseSrc;
+    // Si el filtro de sombras está activo, quemamos el filtro CSS en la imagen final
+    if (ed.shadow) {
+      var contrastVal = $('#eContrast').value;
+      g.filter = 'contrast(' + contrastVal + '%) grayscale(10%)';
+    }
 
-    g.drawImage(sourceToDraw, minX, minY, w, h, 0, 0, w, h);
+    g.drawImage(ed.baseSrc, minX, minY, w, h, 0, 0, w, h);
+    
+    // Limpiamos el filtro para el thumbnail
+    g.filter = 'none';
 
     pages[ed.i].canvas = out; 
     pages[ed.i].thumb = makeThumb(out); 
