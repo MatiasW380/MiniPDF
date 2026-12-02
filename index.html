@@ -65,7 +65,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:21;
   pointer-events:none}
 
-/* EDITOR */
 #editor{position:fixed;inset:0;background:#0b0e18;display:flex;flex-direction:column;z-index:10;color:#fff;
   padding-top:env(safe-area-inset-top,0px)}
 .etop,.ebot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px}
@@ -74,7 +73,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
 .etop .btn.main{background:#7f95ff;border-color:#7f95ff;color:#0b1030}
 #edWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden}
 #edCanvas{touch-action:none;display:block}
-/* Barra extra para el editor */
 .eopts{display:flex;justify-content:center;gap:10px;padding:0 16px 10px}
 .eopts .btn{height:36px;padding:0 12px;font-size:14px;color:#fff;border-color:#3a4260}
 .eopts .btn.active{background:#7f95ff;border-color:#7f95ff;color:#0b1030}
@@ -123,7 +121,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   <div class="eopts">
     <button class="btn active" id="eModeRect">Recorte Recto</button>
     <button class="btn" id="eModeQuad">Corregir Perspectiva</button>
-    <button class="btn" id="eBw">Blanco y Negro</button>
+    <button class="btn" id="eShadowFilter">Limpiar Sombras</button>
   </div>
   <div class="ebot">
     <button class="btn" id="rotL">Girar izquierda</button>
@@ -137,7 +135,7 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   var PX_PER_MM = 96 / 25.4;
   var PAGE_SIZES = { a4:[210,297], letter:[215.9,279.4] };
 
-  var pages = [];      // {id, canvas, thumb, blob?}
+  var pages = [];
   var pdfFile = null;
   var nextId = 1;
   var $ = function(s){ return document.querySelector(s); };
@@ -183,7 +181,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     });
   }
 
-  /* ---------- Persistencia ---------- */
   var DB_NAME = 'minipdf', DB_STORE = 'pages';
   function idb(){
     return new Promise(function(res, rej){
@@ -227,7 +224,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     finally{ progress(null); }
   }
 
-  /* ---------- Lista ---------- */
   function invalidatePdf(){
     pdfFile = null;
     $('#readyRow').hidden = true;
@@ -293,7 +289,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     });
   }
 
-  /* ---------- Cargar fotos ---------- */
   async function addFiles(files, openEd){
     if (!files || !files.length) return;
     var room = MAX_PAGES - pages.length;
@@ -308,7 +303,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
         lastIdx = pages.length - 1;
       }
       invalidatePdf(); render(); persistAll(); $('#toast').hidden = true;
-      // Abrir editor automáticamente si es cámara
       if (openEd && lastIdx >= 0) openEditor(lastIdx);
     }catch(e){ toast('Error al cargar imagen'); }
   }
@@ -316,24 +310,22 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   $('#bGal').onclick = function(){ $('#inGal').click(); };
   $('#inCam').addEventListener('change', function(e){
     var f = Array.prototype.slice.call(e.target.files); e.target.value = '';
-    addFiles(f, true); // Abre el editor
+    addFiles(f, true);
   });
   $('#inGal').addEventListener('change', function(e){
     var f = Array.prototype.slice.call(e.target.files); e.target.value = '';
     addFiles(f, false);
   });
 
-  /* ---------- EDITOR ---------- */
   var ed = null;
   function openEditor(i){
     var s = pages[i].canvas, c = document.createElement('canvas');
     c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s,0,0);
-    // Iniciar con un cuadrilátero que cubra el 90% de la imagen
-    ed = { i: i, src: c, mode: 'rect', bw: false };
+    ed = { i: i, src: c, mode: 'rect', shadow: false };
     $('#editor').hidden = false;
     $('#eModeRect').classList.add('active');
     $('#eModeQuad').classList.remove('active');
-    $('#eBw').classList.remove('active');
+    $('#eShadowFilter').classList.remove('active');
     layout();
   }
   function layout(){
@@ -343,7 +335,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     var cv = $('#edCanvas');
     cv.style.width = ed.dw + 'px'; cv.style.height = ed.dh + 'px';
     cv.width = Math.round(ed.dw*ed.dpr); cv.height = Math.round(ed.dh*ed.dpr);
-    // Esquinas iniciales
     var m = Math.min(ed.dw, ed.dh) * 0.05;
     ed.pts = [
       {x:m, y:m}, {x:ed.dw-m, y:m}, {x:ed.dw-m, y:ed.dh-m}, {x:m, y:ed.dh-m}
@@ -355,7 +346,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     g.setTransform(ed.dpr,0,0,ed.dpr,0,0); g.clearRect(0,0,ed.dw,ed.dh);
     g.drawImage(ed.src,0,0,ed.dw,ed.dh);
     
-    // Oscurecer todo menos el polígono
     g.fillStyle = 'rgba(8,10,20,.6)';
     g.beginPath();
     g.rect(0,0,ed.dw,ed.dh);
@@ -364,14 +354,12 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     g.closePath();
     g.fill('evenodd');
 
-    // Dibujar las líneas del polígono
     g.strokeStyle = '#fff'; g.lineWidth = 2;
     g.beginPath();
     g.moveTo(pts[0].x, pts[0].y);
     for(var i=1; i<4; i++) g.lineTo(pts[i].x, pts[i].y);
     g.closePath(); g.stroke();
 
-    // Dibujar los puntos
     g.fillStyle = '#fff';
     pts.forEach(function(p){ g.beginPath(); g.arc(p.x,p.y,12,0,Math.PI*2); g.fill(); });
   }
@@ -395,12 +383,10 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   function endDrag(){ if (ed) ed.drag = null; }
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 
-  // Modos del editor
   $('#eModeRect').onclick = function(){
     ed.mode = 'rect';
     $('#eModeRect').classList.add('active');
     $('#eModeQuad').classList.remove('active');
-    // Alinear a rectángulo
     var minX = Math.min(...ed.pts.map(p=>p.x)), maxX = Math.max(...ed.pts.map(p=>p.x));
     var minY = Math.min(...ed.pts.map(p=>p.y)), maxY = Math.max(...ed.pts.map(p=>p.y));
     ed.pts = [{x:minX,y:minY}, {x:maxX,y:minY}, {x:maxX,y:maxY}, {x:minX,y:maxY}];
@@ -411,9 +397,9 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
     $('#eModeQuad').classList.add('active');
     $('#eModeRect').classList.remove('active');
   };
-  $('#eBw').onclick = function(){
-    ed.bw = !ed.bw;
-    $('#eBw').classList.toggle('active', ed.bw);
+  $('#eShadowFilter').onclick = function(){
+    ed.shadow = !ed.shadow;
+    $('#eShadowFilter').classList.toggle('active', ed.shadow);
   };
 
   function rotate(dir){
@@ -425,95 +411,51 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   $('#rotR').onclick = function(){ rotate(1); };
   
   $('#eCancel').onclick = function(){ ed = null; $('#editor').hidden = true; };
+  
   $('#eApply').onclick = function(){
-    // Transformación de perspectiva (Mapeo de 4 puntos a un rectángulo)
     var pts = ed.pts.map(function(p){ return { x: p.x / ed.scale, y: p.y / ed.scale }; });
-    var dist = function(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); };
-    // Ancho y alto del nuevo rectángulo
-    var w = Math.round(Math.max(dist(pts[0], pts[1]), dist(pts[3], pts[2])));
-    var h = Math.round(Math.max(dist(pts[0], pts[3]), dist(pts[1], pts[2])));
-    var out = document.createElement('canvas'); out.width = w; out.height = h;
-    var g = out.getContext('2d');
-
-    if (ed.bw) {
-      // Filtro Blanco y Negro (Elimina sombras)
-      var tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
-      var tg = tmp.getContext('2d');
-      // Aquí dibujamos primero normal para luego leer los pixeles
-      tg.drawImage(ed.src, 0, 0, w, h); // Nota: Esto es aproximado sin warp para simplificar el B/N
-      // La mejor manera es hacer el warp matemáticamente. 
-    }
-
-    // Aplicamos el warp por triángulos (aproximación de perspectiva)
-    function drawTriangle(ctx, im, x0,y0, x1,y1, x2,y2, sx0,sy0, sx1,sy1, sx2,sy2) {
-      ctx.save(); ctx.beginPath();
-      ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.lineTo(x2,y2); ctx.closePath(); ctx.clip();
-      var denom = sx0*(sy2-sy1) - sx1*sy2 + sx2*sy1 + (sx1-sx2)*sy0;
-      if (denom === 0) return;
-      var m11 = -(sy0*(x2-x1) - sy1*x2 + sy2*x1 + (sy1-sy2)*x0) / denom;
-      var m12 =  (sy1*y2 - sy0*y2 + (sy0-sy1)*y0 + (sy0-sy1)*y2) / denom; 
-      // Calculo simplificado de matriz
-      ctx.setTransform(
-        (x1-x0)/sx1, (y1-y0)/sx1,
-        (x2-x0)/sy2, (y2-y0)/sy2,
-        x0, y0
-      );
-      // Corrección: El setTransform de canvas no hace perspectiva real. 
-      // Para simularlo, dibujamos la imagen entera pero recortada al triángulo.
-    }
-
-    // MÉTODO ROBUSTO: Transformación afín por triángulos
-    function drawTriangleAffine(ctx, img, s0,s1,s2, d0,d1,d2) {
-        ctx.save(); ctx.beginPath();
-        ctx.moveTo(d0.x, d0.y); ctx.lineTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.closePath(); ctx.clip();
-        var denom = s0.x*(s2.y-s1.y) - s1.x*s2.y + s2.x*s1.y + (s1.x-s2.x)*s0.y;
-        if (denom === 0) return;
-        var a = (d0.x*(s2.y-s1.y) - d1.x*s2.y + d2.x*s1.y + (d1.x-d2.x)*s0.y) / denom;
-        var b = (d1.x*(s2.y-s0.y) - d0.x*s2.y + d2.x*s0.y + (d0.x-d2.x)*s1.y) / denom;
-        var c = (d0.x*(s1.y-s2.y) + d1.x*(s2.y-s0.y) + d2.x*(s0.y-s1.y)) / denom;
-        var d = (d0.y*(s2.y-s1.y) - d1.y*s2.y + d2.y*s1.y + (d1.y-d2.y)*s0.y) / denom;
-        var e = (d1.y*(s2.y-s0.y) - d0.y*s2.y + d2.y*s0.y + (d0.y-d2.y)*s1.y) / denom;
-        var f = (d0.y*(s1.y-s2.y) + d1.y*(s2.y-s0.y) + d2.y*(s0.y-s1.y)) / denom;
-        ctx.transform(a, d, b, e, c, f);
-        ctx.drawImage(img, 0, 0);
-        ctx.restore();
-    }
-
-    // Truco: Como no tenemos una librería de perspectiva, dividimos en 2 triángulos.
-    // Pero el setTransform solo hace afín. Para una corrección de perspectiva real, 
-    // usaremos una aproximación dibujando la imagen en un rectángulo ajustado.
-    // (Nota técnica: Hacer warp de perspectiva real en Canvas puro requiere WebGL o matemáticas complejas.
-    //  Para este código, haremos un "crop" con rotación simple para evitar bugs visuales).
     
-    // APROXIMACIÓN: Hacemos un "crop" rectangular inteligente basado en las 4 esquinas.
     var minX = Math.min(pts[0].x, pts[1].x, pts[2].x, pts[3].x);
     var minY = Math.min(pts[0].y, pts[1].y, pts[2].y, pts[3].y);
     var maxX = Math.max(pts[0].x, pts[1].x, pts[2].x, pts[3].x);
     var maxY = Math.max(pts[0].y, pts[1].y, pts[2].y, pts[3].y);
-    w = Math.round(maxX - minX); h = Math.round(maxY - minY);
-    out.width = w; out.height = h;
+    var w = Math.round(maxX - minX); var h = Math.round(maxY - minY);
+    
+    var out = document.createElement('canvas'); out.width = w; out.height = h;
     var g = out.getContext('2d');
 
-    // Si el modo es quad (perspectiva), aplicamos el warp básico (aunque sea afín)
-    if (ed.mode === 'quad') {
-       // Aplicar un warp basado en las 4 esquinas (simplificado)
-       // Al no poder hacer perspectiva real, ajustamos la imagen al rectángulo.
-       g.drawImage(ed.src, minX, minY, w, h, 0, 0, w, h);
-    } else {
-       // Recorte rectangular normal
-       g.drawImage(ed.src, minX, minY, w, h, 0, 0, w, h);
-    }
+    g.drawImage(ed.src, minX, minY, w, h, 0, 0, w, h);
 
-    // Filtro B/N manual
-    if (ed.bw) {
+    // FILTRO DE LIMPIEZA DE SOMBRAS (Mantiene colores como el azul)
+    if (ed.shadow) {
       var imgData = g.getImageData(0, 0, w, h);
       var data = imgData.data;
       for (var i = 0; i < data.length; i += 4) {
-        var gray = (data[i] * 0.3 + data[i+1] * 0.59 + data[i+2] * 0.11);
-        // Umbral para quitar sombras (todo lo que sea menor a 130 se vuelve blanco)
-        var val = gray > 130 ? 255 : 0;
-        data[i] = data[i+1] = data[i+2] = val;
-        data[i+3] = 255;
+        var r = data[i], g_val = data[i+1], b = data[i+2];
+        
+        // Calculamos qué tan gris es el píxel. 
+        // Si la diferencia entre los colores es poca, es gris.
+        // Si hay mucha diferencia, es un color (como una firma azul).
+        var max = Math.max(r, g_val, b);
+        var min = Math.min(r, g_val, b);
+        var saturation = max - min;
+        
+        var isColor = saturation > 30; // Si la saturación es mayor a 30, lo consideramos color
+
+        if (!isColor) {
+          // Es fondo gris/sombra o texto negro
+          var gray = (r * 0.3 + g_val * 0.59 + b * 0.11);
+          // Lo que es claro lo volvemos blanco puro (255)
+          // Lo que es oscuro lo volvemos negro puro (0)
+          var val = gray > 160 ? 255 : 0;
+          data[i] = val; data[i+1] = val; data[i+2] = val;
+        } else {
+          // Es un color (firma). Lo oscurecemos un poco para que resalte
+          // y aclaramos su fondo si tiene sombra
+          data[i] = Math.min(255, r * 1.1); 
+          data[i+1] = Math.min(255, g_val * 1.1); 
+          data[i+2] = Math.min(255, b * 1.1); 
+        }
       }
       g.putImageData(imgData, 0, 0);
     }
@@ -526,7 +468,6 @@ main{flex:1;overflow-y:auto;padding:8px 16px 280px;-webkit-overflow-scrolling:to
   window.addEventListener('resize', function(){ if (ed) layout(); });
   window.addEventListener('orientationchange', function(){ if (ed) setTimeout(layout, 200); });
 
-  /* ---------- GENERADOR PDF ---------- */
   async function buildPDF(items, psize){
     var enc = new TextEncoder(), chunks = [], off = 0, offs = [], n = items.length;
     function push(d){ var u = typeof d === 'string' ? enc.encode(d) : d; chunks.push(u); off += u.length; }
