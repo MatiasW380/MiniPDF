@@ -175,10 +175,23 @@ h1{font-size:28px}
 
 /* Editor: botones de modo con mejor espaciado */
 .eopts .btn{height:auto;min-height:38px;padding:6px 12px;line-height:1.2}
+
+/* Botón Nuevo y aviso de privacidad */
+:root{--ic-new:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cline x1='12' y1='5' x2='12' y2='19'/%3E%3Cline x1='5' y1='12' x2='19' y2='12'/%3E%3C/svg%3E")}
+header{align-items:center}
+.hright{display:flex;align-items:center;gap:8px}
+#count{white-space:nowrap;font-size:12px;padding:4px 10px}
+.newbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:0;
+  background:var(--accent);color:var(--accent-ink);font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
+.newbtn::before{content:"";width:14px;height:14px;background:currentColor;
+  -webkit-mask:var(--ic-new) center/contain no-repeat;mask:var(--ic-new) center/contain no-repeat}
+.newbtn.armed{background:var(--danger);color:var(--bg)}
+.newbtn:active{transform:scale(.96)}
+.note{margin:0;font-size:11px;line-height:1.35;color:var(--muted);text-align:center}
 </style>
 </head>
 <body>
-<header><h1>MiniPDF</h1><span id="count"></span></header>
+<header><h1>MiniPDF</h1><div class="hright"><span id="count"></span><button class="newbtn" id="bNew" hidden>Nuevo</button></div></header>
 <main id="list"></main>
 
 <nav class="bar">
@@ -204,6 +217,7 @@ h1{font-size:28px}
     <button class="btn" id="bAgain">Volver a editar</button>
   </div>
   <button class="btn" id="bPreview" hidden>Ver PDF</button>
+  <p class="note">MiniPDF no guarda tus PDF ni sube nada a internet. Compartí o guardá el PDF antes de tocar «Nuevo»: después no se puede recuperar.</p>
 
   <!-- ADSENSE BLOCK (Fijo 320x50) -->
   <div class="ad-container">
@@ -356,6 +370,7 @@ h1{font-size:28px}
     var list = $('#list'); list.innerHTML = '';
     $('#count').textContent = pages.length ? (pages.length + ' / ' + MAX_PAGES + (pages.length === 1 ? ' página' : ' páginas')) : '';
     $('#bPdf').disabled = pages.length === 0;
+    $('#bNew').hidden = pages.length === 0;
     if (!pages.length){
       list.innerHTML = '<div class="empty"><strong>Todavía no hay páginas</strong>Sacá una foto o elegí imágenes de la galería para armar tu PDF.</div>';
       return;
@@ -692,6 +707,25 @@ h1{font-size:28px}
     $('#bPreview').hidden = true;
     $('#bPdf').hidden = false;
     $('#bPdf').textContent = 'Crear PDF';
+  };
+
+  // Botón "Nuevo": pide confirmar con un segundo toque (3 s) y borra todo
+  var newTimer = null;
+  function resetNewBtn(){
+    var b = $('#bNew'); b.textContent = 'Nuevo'; b.classList.remove('armed');
+    clearTimeout(newTimer); newTimer = null;
+  }
+  $('#bNew').onclick = function(){
+    var b = this;
+    if (!newTimer){
+      b.textContent = '¿Seguro?'; b.classList.add('armed');
+      newTimer = setTimeout(resetNewBtn, 3000);
+      return;
+    }
+    resetNewBtn();
+    pages = []; $('#fname').value = '';
+    invalidatePdf(); render(); persistAll();
+    toast('Listo, podés empezar un PDF nuevo');
   };
 
   render();
