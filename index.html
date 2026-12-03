@@ -676,7 +676,7 @@ header{align-items:center}
     if (!pdfFile) return;
     try{
       if (navigator.canShare && navigator.canShare({ files:[pdfFile] })){
-        try{ await navigator.share({ files:[pdfFile], title: pdfFile.name }); return; }
+        try{ await navigator.share({ files:[pdfFile] }); return; }
         catch(e){ if (e.name === 'AbortError') return; }
       }
       var url = URL.createObjectURL(pdfFile), a = document.createElement('a');
